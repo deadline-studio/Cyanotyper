@@ -1,0 +1,14 @@
+# Unreal generated files
+Binaries/
+Intermediate/
+Saved/
+
+# Visual Studio
+.vs/
+*.VC.db
+*.VC.opendb
+*.suo
+
+# OS
+.DS_Store
+Thumbs.db

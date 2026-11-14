@@ -35,6 +35,6 @@ typedef struct
 	TArray<CyPin> PinOut;
 } CyNode;
 
-bool bHasSemanticChanges(UBlueprint* Blueprint);
 TArray<CyNode> getNodeArray(UBlueprint* Blueprint);
+bool bHasSemanticChanges(TArray<CyNode>& Previous, TArray<CyNode>& Current);
 CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath);

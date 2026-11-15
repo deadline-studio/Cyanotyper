@@ -10,15 +10,14 @@ enum class CyIOStatus: int
 	WriteFailed,
 	InvalidBlueprint
 };
-
-typedef struct
+struct CyPin
 {
 	FString OwningNodeName;
 	FString PinName;
 	CyPin* linkedTo;
-} CyPin;
+};
 
-typedef struct 
+struct CyNode
 {
 	FString Name;
 	FString NodeType;
@@ -33,7 +32,7 @@ typedef struct
 
 	TArray<CyPin> PinIn;
 	TArray<CyPin> PinOut;
-} CyNode;
+};
 
 TArray<CyNode> getNodeArray(UBlueprint* Blueprint);
 bool bHasSemanticChanges(TArray<CyNode>& Previous, TArray<CyNode>& Current);

@@ -1,7 +1,7 @@
 // Copyright Epic Games, Inc. All Rights Reserved.
 
-#include "Interface.h"
 #include "Cyanotyper.h"
+#include "Interface.h"
 
 #define LOCTEXT_NAMESPACE "FCyanotyperModule"
 

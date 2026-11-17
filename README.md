@@ -3,7 +3,7 @@
 </div>
 
 > [!NOTE]
-> English version is in `Docs/README/english.md`.
+> Translated versions are in `Docs/README/`.
 
 # Cyanotyper
 
@@ -18,16 +18,11 @@
 
 # 목차
 - [설치 가이드](#설치-가이드)
-    - [빠른 시작](#빠른-시작)
     - [직접 빌드하기](##직접-빌드하기)
 - [사용법](#사용법)
 # 설치 가이드
 > [!IMPORTANT]
 > 본 설치법은 Windows 환경을 기준으로 설명합니다.
-## 빠른 시작
-1. 빌드된 플러그인을 다운받습니다.
-2. `프로젝트_폴더/Plugins/` 경로에 압축을 풉니다.
-3. 언리얼 엔진을 실행하고, 플러그인을 활성화합니다.
 ## 직접 빌드하기
 > [!NOTE]
 > 이 과정을 진행하려면 관련 의존성을 미리 설치해야합니다.

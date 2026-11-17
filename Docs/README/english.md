@@ -19,7 +19,6 @@ Whenever a Blueprint changes, its corresponding Cyanotype is automatically synch
 # Table of Contents
 
 - [Installation Guide](#installation-guide)
-  - [Quick Start](#quick-start)
   - [Build from Source](#build-from-source)
 - [Usage](#usage)
 
@@ -27,12 +26,6 @@ Whenever a Blueprint changes, its corresponding Cyanotype is automatically synch
 
 > [!IMPORTANT]
 > The following installation instructions are intended for Windows environments.
-
-## Quick Start
-
-1. Download the prebuilt plugin.
-2. Extract the archive into your project's `Plugins/` directory.
-3. Launch Unreal Engine and enable the plugin.
 
 ## Build from Source
 

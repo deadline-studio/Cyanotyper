@@ -3,12 +3,12 @@
 namespace
 {
 
-void AppendField(FString& Key, const FString& Value) //¹®ÀÚ¿­ ±æÀÌ¿Í °ªÀ» ÇÔ²² ºÙ¿© °¢ ÇÊµå¸¦ ¸íÈ®ÇÏ°Ô ±¸ºÐ
+void AppendField(FString& Key, const FString& Value)
 {
     Key += FString::FromInt(Value.Len()) + TEXT(":") + Value;
 }
 
-void AppendPins(FString& Key, const TArray<CyPin>& Pins) //ÇÉ ÀÌ¸§¡¤¿¬°á ´ë»ó¡¤ÇÉ °³¼ö¸¦ ºñ±³¿ë ¹®ÀÚ¿­·Î ¸¸µé°í, ÇÉ ¼ø¼­ÀÇ ¿µÇâÀ» ¾ø¾Öµµ·Ï Á¤·Ä
+void AppendPins(FString& Key, const TArray<CyPin>& Pins)
 {
     TArray<FString> PinKeys;
     PinKeys.Reserve(Pins.Num());
@@ -17,12 +17,16 @@ void AppendPins(FString& Key, const TArray<CyPin>& Pins) //ÇÉ ÀÌ¸§¡¤¿¬°á ´ë»ó¡¤Ç
         FString PinKey;
         AppendField(PinKey, Pin.OwningNodeName);
         AppendField(PinKey, Pin.PinName);
-        PinKey += Pin.linkedTo ? TEXT("1") : TEXT("0");
-        if (Pin.linkedTo)
-        {
+        AppendField(PinKey, FString::FromInt(Pin.linkedTo.Num()));
 
-            AppendField(PinKey, Pin.linkedTo->OwningNodeName);
-            AppendField(PinKey, Pin.linkedTo->PinName);
+        for (const CyPin* LinkedPin : Pin.linkedTo)
+        {
+            PinKey += LinkedPin ? TEXT("1") : TEXT("0");
+            if (LinkedPin)
+            {
+                AppendField(PinKey, LinkedPin->OwningNodeName);
+                AppendField(PinKey, LinkedPin->PinName);
+            }
         }
         PinKeys.Add(MoveTemp(PinKey));
     }
@@ -34,7 +38,7 @@ void AppendPins(FString& Key, const TArray<CyPin>& Pins) //ÇÉ ÀÌ¸§¡¤¿¬°á ´ë»ó¡¤Ç
     }
 }
 
-TArray<FString> MakeNodeKeys(const TArray<CyNode>& Nodes) //°¢ ³ëµåÀÇ ¼Ó¼º°ú ÀÔÃâ·Â ÇÉ Á¤º¸¸¦ ºñ±³¿ë ¹®ÀÚ¿­·Î ¸¸µé°í, ³ëµå ¼ø¼­ÀÇ ¿µÇâÀ» ¾ø¾Öµµ·Ï Á¤·Ä
+TArray<FString> MakeNodeKeys(const TArray<CyNode>& Nodes)
 {
     TArray<FString> Keys;
     Keys.Reserve(Nodes.Num());
@@ -60,7 +64,7 @@ TArray<FString> MakeNodeKeys(const TArray<CyNode>& Nodes) //°¢ ³ëµåÀÇ ¼Ó¼º°ú ÀÔÃ
 }
 }
 
-bool bHasSemanticChanges(TArray<CyNode>& Previous, TArray<CyNode>& Current) //ÀÌÀü¡¤ÇöÀç ³ëµå ¹è¿­À» À§ ¹æ½ÄÀ¸·Î º¯È¯ÇØ ºñ±³ÇÏ°í, °°À¸¸é false, ´Ù¸£¸é true¸¦ ¹ÝÈ¯
+bool bHasSemanticChanges(TArray<CyNode>& Previous, TArray<CyNode>& Current)
 {
 
     return MakeNodeKeys(Previous) != MakeNodeKeys(Current);

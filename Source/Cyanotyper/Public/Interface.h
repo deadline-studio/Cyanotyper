@@ -15,6 +15,10 @@ struct CyPin
 	FString OwningNodeName;
 	FString PinName;
 	TArray<CyPin*> linkedTo;
+	
+	bool hasDefault;
+	FString Type;
+	FString Value;
 };
 
 struct CyNode

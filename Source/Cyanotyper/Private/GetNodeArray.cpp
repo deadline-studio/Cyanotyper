@@ -3,6 +3,50 @@
 #include "EdGraph/EdGraphNode.h"
 #include "EdGraph/EdGraphPin.h"
 #include "Kismet2/KismetDebugUtilities.h"
+// (추가) 핀 타입, 사용자 정의 구조체 판별 용 헤더
+#include "EdGraphSchema_K2.h"
+#include "StructUtils/UserDefinedStruct.h"
+#include "UObject/Class.h"
+
+namespace
+{
+    // 핀 IR 타입명 반환
+    FString GetSupportedPinType(const FEdGraphPinType& Type)
+    {
+        if (Type.IsContainer()) return {};
+
+        using K2 = UEdGraphSchema_K2;
+        const FName Category = Type.PinCategory;
+        const UObject* Subtype = Type.PinSubCategoryObject.Get();
+        if (Category == K2::PC_Enum || (Category == K2::PC_Byte && Cast<UEnum>(Subtype)))
+            return TEXT("Enum");
+
+        const FName Kind = Category == K2::PC_Real ? Type.PinSubCategory : Category;
+        if (Kind == K2::PC_Float)   return TEXT("Float");
+        if (Kind == K2::PC_Double)  return TEXT("Double");
+        if (Category == K2::PC_Boolean) return TEXT("Boolean");
+        if (Category == K2::PC_Int)     return TEXT("Integer");
+        if (Category == K2::PC_Int64)   return TEXT("Integer64");
+        if (Category == K2::PC_Byte)    return TEXT("Byte");
+        if (Category == K2::PC_String)  return TEXT("String");
+        if (Category == K2::PC_Name)    return TEXT("Name");
+        if (Category == K2::PC_Text)    return TEXT("Text");
+
+        if (Category != K2::PC_Struct) return {};
+        const UScriptStruct* Struct = Cast<UScriptStruct>(Subtype);
+        if (!Struct) return {};
+
+        // (추가) 구조체 구분을 위한 경로 기록
+        if (Struct->IsA<UUserDefinedStruct>()) return Struct->GetPathName();
+        if (Struct == TBaseStructure<FVector>::Get())      return TEXT("Vector");
+        if (Struct == TBaseStructure<FVector2D>::Get())    return TEXT("Vector2D");
+        if (Struct == TBaseStructure<FRotator>::Get())     return TEXT("Rotator");
+        if (Struct == TBaseStructure<FTransform>::Get())   return TEXT("Transform");
+        if (Struct == TBaseStructure<FLinearColor>::Get()) return TEXT("LinearColor");
+        if (Struct == TBaseStructure<FColor>::Get())       return TEXT("Color");
+        return {};
+    }
+}
 
 // CyNode 배열 반환
 // linkedTo의 각 포인터는 반환 배열 내 핀을 가리킴
@@ -59,8 +103,23 @@ TArray<CyNode> getNodeArray(UBlueprint* Blueprint)
                 // 핀 방향에 따른 저장할 배열 선택
                 const bool IsInput = Pin->Direction == EGPD_Input;
                 TArray<CyPin>& Pins = IsInput ? Node.PinIn : Node.PinOut;
-                // 소유 노드 이름과 핀 이름 저장
-                const int32 PinIndex = Pins.Add(CyPin{ Node.Name, Pin->PinName.ToString(), nullptr });
+                // (삭제) 기존 소유 노드 이름과 핀 이름 저장
+                // (추가) 타입 기록, 기본값 사용 여부 판단 및 저장
+                // 저장할 배열 선택
+                const int32 PinIndex = Pins.Add(CyPin{});
+                CyPin& Result = Pins[PinIndex];
+                Result.OwningNodeName = Node.Name;
+                Result.PinName = Pin->PinName.ToString();
+                Result.Type = GetSupportedPinType(Pin->PinType);
+
+                // 분할한 구조체는 자식 핀마다 판단
+                Result.hasDefault = IsInput && !Result.Type.IsEmpty()
+                    && Pin->LinkedTo.IsEmpty() && Pin->SubPins.IsEmpty() && !Pin->bDefaultValueIsIgnored;
+                if (Result.hasDefault)
+                {
+                    // 빈 문자열을 유효한 기본값으로 판단
+                    Result.Value = Pin->GetDefaultAsString();
+                }
                 Locations.Add(Pin, FPinLocation{ Index, IsInput, PinIndex });
             }
         }

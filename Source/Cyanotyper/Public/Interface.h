@@ -1,4 +1,4 @@
-#pragma once
+﻿#pragma once
 
 #include "CoreMinimal.h"
 #include "Engine/Blueprint.h"
@@ -14,7 +14,7 @@ struct CyPin
 {
 	FString OwningNodeName;
 	FString PinName;
-	CyPin* linkedTo;
+	TArray<CyPin*> linkedTo;
 };
 
 struct CyNode

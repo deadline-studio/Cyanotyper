@@ -66,46 +66,41 @@ CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath){
 		}
 		OutputString += TEXT("\n");
 
-		// 3. Input 부분(linkedTo를 통해 현재 핀이 다른 노드의 핀과 연결되어 있으면
-		// 연결된 상대방 노드의 이름, 인덱스를 찾아서 나타냄)
-		// 실제로 연결된 Input 핀의 갯수를 먼저 계산함
-		int32 ConnectedInCount = 0;
+		// 3. Input 부분(전체 핀 개수를 출력하도록 변경)
+		OutputString += FString::Printf(TEXT("\tInput(%d):\n"), Node.PinIn.Num());
 		for (const CyPin& Pin : Node.PinIn) {
-			if (Pin.linkedTo) {
-				ConnectedInCount++;
-			}
-		}
-		
-		OutputString += FString::Printf(TEXT("\tInput(%d):\n"), ConnectedInCount);
-		for (const CyPin& Pin : Node.PinIn) {
-			if (Pin.linkedTo) {
-				int32 LinkedIdx = 1;
-				if (int32* FoundIdx = NodeNameToIndex.Find(Pin.linkedTo->OwningNodeName)) {
-					LinkedIdx = *FoundIdx;
+			// 연결된 핀이 있는지 먼저 확인하는 if문 추가
+			if (!Pin.linkedTo.IsEmpty()) {
+				// TArray<CyPin*>로 변경되어, 연결된 모든 핀을 순회하며 출력
+				for (const CyPin* LinkedPin : Pin.linkedTo) {
+					if (LinkedPin != nullptr) {
+						int32 LinkedIdx = 1;
+						if (int32* FoundIdx = NodeNameToIndex.Find(LinkedPin->OwningNodeName)) {
+							LinkedIdx = *FoundIdx;
+						}
+						OutputString += FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), *SanitizeName(LinkedPin->OwningNodeName), LinkedIdx, *SanitizeName(LinkedPin->PinName));
+					}
 				}
-				OutputString += FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), *SanitizeName(Pin.linkedTo->OwningNodeName), LinkedIdx, *SanitizeName(Pin.linkedTo->PinName));
+			}
+			// 연결된 핀이 없고 기본값이 있을 때(hasDefault == true), Type과 Value 출력
+			else if (Pin.hasDefault) {
+				OutputString += FString::Printf(TEXT("\t\t%s(%s): %s\n"), *SanitizeName(Pin.PinName), *Pin.Type, *Pin.Value);
 			}
 		}
 		OutputString += TEXT("\n");
 
-		// 4. Output 부분(linkedTo를 통해 현재 핀이 다른 노드의 핀과 연결되어 있으면
-		// 연결된 상대방 노드의 이름, 인덱스를 찾아서 나타냄)
-		// 실제로 연결된 Output 핀의 갯수를 먼저 계산
-		int32 ConnectedOutCount = 0;
+		// 4. Output 부분(전체 핀 개수를 출력하도록 변경)
+		OutputString += FString::Printf(TEXT("\tOutput(%d):\n"), Node.PinOut.Num());
 		for (const CyPin& Pin : Node.PinOut) {
-			if (Pin.linkedTo) {
-				ConnectedOutCount++;
-			}
-		}
-
-		OutputString += FString::Printf(TEXT("\tOutput(%d):\n"), ConnectedOutCount);
-		for (const CyPin& Pin : Node.PinOut){
-			if (Pin.linkedTo){
-				int32 LinkedIdx = 1;
-				if (int32* FoundIdx = NodeNameToIndex.Find(Pin.linkedTo->OwningNodeName)){
-					LinkedIdx = *FoundIdx;
+			// TArray<CyPin*>로 변경되어, 연결된 모든 핀을 순회하며 출력
+			for (const CyPin* LinkedPin : Pin.linkedTo) {
+				if (LinkedPin != nullptr) {
+					int32 LinkedIdx = 1;
+					if (int32* FoundIdx = NodeNameToIndex.Find(LinkedPin->OwningNodeName)) {
+						LinkedIdx = *FoundIdx;
+					}
+					OutputString += FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), *SanitizeName(LinkedPin->OwningNodeName), LinkedIdx, *SanitizeName(LinkedPin->PinName));
 				}
-				OutputString += FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), *SanitizeName(Pin.linkedTo->OwningNodeName), LinkedIdx, *SanitizeName(Pin.linkedTo->PinName));
 			}
 		}
 

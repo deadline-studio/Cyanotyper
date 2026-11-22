@@ -26,9 +26,10 @@ public:
 		UPackage* Package,
 		FObjectPostSaveContext SaveContext
 	);
+private:
+	FString SavePath;
+	FDelegateHandle FilesLoadedHandle;
+	FDelegateHandle PackageSavedHandle;
+	TMap<FName, TArray<CyNode>> BlueprintCache;
 };
 
-FString SavePath;
-FDelegateHandle FilesLoadedHandle;
-FDelegateHandle PackageSavedHandle;
-TMap<FName, TArray<CyNode>> BlueprintCache;

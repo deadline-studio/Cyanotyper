@@ -135,8 +135,8 @@ TArray<CyNode> getNodeArray(UBlueprint* Blueprint)
     {
         // 원본 핀, 결과 배열에서 연결을 채울 핀
         const UEdGraphPin* Source = Entry.Key;
-        Cypin& Pin = GetPin(Entry.Value);
-        // 공간 확보(원본 연결 수 만큼)
+        CyPin& Pin = GetPin(Entry.Value);
+        // 공간 확보(원본 연결 수 만큼) + Pin 대문자 변경
         Pin.linkedTo.Reserve(Source->LinkedTo.Num());
         for (const UEdGraphPin* LinkedPin : Source->LinkedTo)
         {
@@ -149,8 +149,8 @@ TArray<CyNode> getNodeArray(UBlueprint* Blueprint)
                     *Pin.OwningNodeName, * Pin.PinName);
                 return {};
             }
-            // 반대 CyPin의 주소를 하나 추가 (복수일 경우 반복)
-            GetPin(Entry.Value).linkedTo = &GetPin(*Target);
+            // 반대 CyPin의 주소를 하나 추가 (복수일 경우 반복) / 배열 대입 오류 해결
+            Pin.linkedTo.Add(&GetPin(*Target));
         }
     }
     return Nodes;

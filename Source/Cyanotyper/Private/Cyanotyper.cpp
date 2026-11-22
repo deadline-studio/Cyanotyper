@@ -181,7 +181,7 @@ void FCyanotyperModule::OnPackageSaved(
     switch (IOStatus)
     {
     case CyIOStatus::Sucess:
-        BlueprintCache.Add(PackageName, NewSnapshot);
+        BlueprintCache.Add(PackageName, MoveTemp(NewSnapshot));
         UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Synced %s"),
             *Blueprint->GetName());
         break;

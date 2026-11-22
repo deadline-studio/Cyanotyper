@@ -79,8 +79,7 @@ void FCyanotyperModule::ProcessInitialBlueprints()
     UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Found %d Blueprints."),
         BlueprintAssets.Num());
 
-    UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Caching Blueprints..."),
-        BlueprintAssets.Num());
+    UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Caching Blueprints..."));
 
     for (const FAssetData& AssetData : BlueprintAssets)
     {

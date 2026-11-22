@@ -104,13 +104,13 @@ void FCyanotyperModule::ProcessInitialBlueprints()
             continue;
             break;
         case CyIOStatus::FileOpenFailed:
-            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Cannot open Blueprint %s"), *Blueprint->GetName());
+            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Cannot open Blueprint %s"), Blueprint->GetName());
             break;
         case CyIOStatus::WriteFailed:
-            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Cannot write Blueprint %s"), *Blueprint->GetName());
+            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Cannot write Blueprint %s"), Blueprint->GetName());
             break;
         case CyIOStatus::InvalidBlueprint:
-            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Invalid Blueprint %s"), *Blueprint->GetName());
+            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Invalid Blueprint %s"), Blueprint->GetName());
             break;
         default:
             break;
@@ -186,13 +186,13 @@ void FCyanotyperModule::OnPackageSaved(
             Blueprint->GetName());
         break;
     case CyIOStatus::FileOpenFailed:
-        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Cannot open Blueprint %s"), *Blueprint->GetName());
+        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Cannot open Blueprint %s"), Blueprint->GetName());
         break;
     case CyIOStatus::WriteFailed:
-        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Cannot write Blueprint %s"), *Blueprint->GetName());
+        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Cannot write Blueprint %s"), Blueprint->GetName());
         break;
     case CyIOStatus::InvalidBlueprint:
-        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Invalid Blueprint %s"), *Blueprint->GetName());
+        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Invalid Blueprint %s"), Blueprint->GetName());
         break;
     default:
         break;

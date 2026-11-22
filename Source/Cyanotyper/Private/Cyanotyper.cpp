@@ -91,7 +91,11 @@ void FCyanotyperModule::ProcessInitialBlueprints()
         TArray<CyNode> NodeArray = getNodeArray(Blueprint);
 
         // 파일에 초기 스캔한 블루프린트 반영
-        CyIOStatus IOStatus = writeCyanotypeIR(NodeArray, SavePath);
+        FString FilePath = FPaths::Combine(
+            SavePath,
+            Blueprint->GetName()
+        );
+        CyIOStatus IOStatus = writeCyanotypeIR(NodeArray, FilePath);
 
         switch (IOStatus)
         {

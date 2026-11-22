@@ -170,7 +170,11 @@ void FCyanotyperModule::OnPackageSaved(
             return;
     }
     
-    CyIOStatus IOStatus = writeCyanotypeIR(NewSnapshot, SavePath);
+    FString FilePath = FPaths::Combine(
+        SavePath,
+        Blueprint->GetName()
+    );
+    CyIOStatus IOStatus = writeCyanotypeIR(NewSnapshot, FilePath);
 
     switch (IOStatus)
     {

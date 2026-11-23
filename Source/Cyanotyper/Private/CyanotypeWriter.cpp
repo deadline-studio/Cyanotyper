@@ -66,8 +66,8 @@ CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath){
 		}
 		OutputString += TEXT("\n");
 
-		// 3. Input 부분(전체 핀 개수를 출력하도록 변경)
-		OutputString += FString::Printf(TEXT("\tInput(%d):\n"), Node.PinIn.Num());
+		// 3. Input 부분(실제 출력될 항목만 먼저 배열에 수집하는 식으로 변경)
+		TArray<FString> InputLines;
 		for (const CyPin& Pin : Node.PinIn) {
 			// 연결된 핀이 있는지 먼저 확인하는 if문 추가
 			if (!Pin.linkedTo.IsEmpty()) {
@@ -78,19 +78,25 @@ CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath){
 						if (int32* FoundIdx = NodeNameToIndex.Find(LinkedPin->OwningNodeName)) {
 							LinkedIdx = *FoundIdx;
 						}
-						OutputString += FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), *SanitizeName(LinkedPin->OwningNodeName), LinkedIdx, *SanitizeName(LinkedPin->PinName));
+						InputLines.Add(FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), 
+							*SanitizeName(LinkedPin->OwningNodeName), LinkedIdx, *SanitizeName(LinkedPin->PinName)));
 					}
 				}
 			}
 			// 연결된 핀이 없고 기본값이 있을 때(hasDefault == true), Type과 Value 출력
 			else if (Pin.hasDefault) {
-				OutputString += FString::Printf(TEXT("\t\t%s(%s): %s\n"), *SanitizeName(Pin.PinName), *Pin.Type, *Pin.Value);
+				InputLines.Add(FString::Printf(TEXT("\t\t%s(%s): %s\n"), *SanitizeName(Pin.PinName), *Pin.Type, *Pin.Value));
 			}
+		}
+		// 실제 출력될 InputLines.Num()을 표시하고 내용 기록
+		OutputString += FString::Printf(TEXT("\tInput(%d):\n"), InputLines.Num());
+		for (const FString& Line : InputLines) {
+			OutputString += Line;
 		}
 		OutputString += TEXT("\n");
 
-		// 4. Output 부분(전체 핀 개수를 출력하도록 변경)
-		OutputString += FString::Printf(TEXT("\tOutput(%d):\n"), Node.PinOut.Num());
+		// 4. Output 부분(실제 출력될 항목만 먼저 배열에 수집하는 식으로 변경)
+		TArray<FString> OutputLines;
 		for (const CyPin& Pin : Node.PinOut) {
 			// TArray<CyPin*>로 변경되어, 연결된 모든 핀을 순회하며 출력
 			for (const CyPin* LinkedPin : Pin.linkedTo) {
@@ -99,9 +105,15 @@ CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath){
 					if (int32* FoundIdx = NodeNameToIndex.Find(LinkedPin->OwningNodeName)) {
 						LinkedIdx = *FoundIdx;
 					}
-					OutputString += FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), *SanitizeName(LinkedPin->OwningNodeName), LinkedIdx, *SanitizeName(LinkedPin->PinName));
+					OutputLines.Add(FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), 
+						*SanitizeName(LinkedPin->OwningNodeName), LinkedIdx, *SanitizeName(LinkedPin->PinName)));
 				}
 			}
+		}
+		// 실제 출력될 OutputLines.Num()을 표시하고 내용 기록
+		OutputString += FString::Printf(TEXT("\tOutput(%d):\n"), OutputLines.Num());
+		for (const FString& Line : OutputLines) {
+			OutputString += Line;
 		}
 
 		OutputString += TEXT("}\n\n");

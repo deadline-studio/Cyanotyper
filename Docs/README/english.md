@@ -7,19 +7,18 @@
 
 # Cyanotyper
 
-Cyanotyper is an Unreal Engine plugin that converts Blueprints into its own text-based representation called Cyanotype.
+Cyanotyper is an Unreal Engine plugin that converts Blueprints into a custom text-based format called **Cyanotype**.
 
-Cyanotype is designed to be highly readable, making it easy to track and compare changes using version control systems. It also allows you to inspect Blueprints without having to launch Unreal Engine.
+Cyanotype provides a highly readable representation of Blueprints, making it easy to track and compare changes using version control systems. It also allows you to inspect Blueprint contents without launching Unreal Engine.
 
-Whenever a Blueprint changes, its corresponding Cyanotype is automatically synchronized, ensuring it stays up to date without requiring any manual conversion.
+Changes to Blueprints are automatically reflected in their corresponding Cyanotype files, ensuring they stay up to date without any manual conversion.
 
 > [!NOTE]
-> This plugin has been tested and verified to work with Unreal Engine 5.8.
+> This plugin has been tested with Unreal Engine 5.8.
 
 # Table of Contents
-
 - [Installation Guide](#installation-guide)
-  - [Build from Source](#build-from-source)
+  - [Building from Source](#building-from-source)
 - [Usage](#usage)
 
 # Installation Guide
@@ -27,20 +26,22 @@ Whenever a Blueprint changes, its corresponding Cyanotype is automatically synch
 > [!IMPORTANT]
 > The following installation instructions are intended for Windows environments.
 
-## Build from Source
-
-> [!NOTE]
-> Make sure all required dependencies are installed before proceeding.
+## Building from Source
 
 1. Navigate to your project's `Plugins/` directory.
 2. Run the following command:
 
-```powershell
-git clone --branch main --single-branch --depth 1 https://github.com/deadline-studio/Cyanotyper.git
-```
+   ```bash
+   git clone --branch main --single-branch --depth 1 https://github.com/deadline-studio/Cyanotyper.git
+   ```
 
-3. Open your Unreal Engine project and compile the plugin when prompted.
+3. Launch your project and compile the plugin.
+4. Restart the Unreal Editor after compilation.
 
 # Usage
 
-TODO: Add usage instructions.
+Cyanotyper automatically converts all Blueprints into Cyanotype files and stores them in the `ProjectRoot/Cyanotypes/` directory.
+
+When the editor starts, Cyanotyper scans for Blueprint changes and creates or updates the corresponding Cyanotype files. After the initial scan, files are automatically synchronized whenever a Blueprint is saved.
+
+No additional configuration or manual steps are required. Simply add the `ProjectRoot/Cyanotypes/` directory to your version control system.

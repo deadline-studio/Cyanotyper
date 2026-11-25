@@ -1,33 +1,52 @@
 ﻿#include "Cyanotyper.h"
+#include "CyanotyperSettings.h"
 
 #define LOCTEXT_NAMESPACE "FCyanotyperModule"
 
+// CyanotyperSettings.cpp에 정의된 Project Settings 버튼 UI 등록/해제 함수 선언
+#if WITH_EDITOR
+void RegisterCyanotyperSettingsCustomization();
+void UnregisterCyanotyperSettingsCustomization();
+#endif
+
 void FCyanotyperModule::StartupModule()
 {
-	// This code will execute after your module is loaded into memory; the exact timing is specified in the .uplugin file per-module
-    SavePath = FPaths::Combine(
-        FPaths::ProjectDir(),
-        TEXT("Cyanotypes")
-    );
+	// Project Settings(DefaultEditor.ini)에서 초기값 로드
+    const UCyanotyperSettings* Settings = GetDefault<UCyanotyperSettings>();
+    SavePath = Settings->GetResolvedOutputDirectory();
+    bAutoSyncEnabled = Settings->bEnableAutoSync;
 
-    FAssetRegistryModule& RegistryModule =
-        FModuleManager::LoadModuleChecked<FAssetRegistryModule>(
-            "AssetRegistry"
-        );
+    // Project Settings 화면에 'Refresh All Blueprints' 버튼 UI 등록
+#if WITH_EDITOR
+    RegisterCyanotyperSettingsCustomization();
+#endif
 
-    IAssetRegistry& Registry = RegistryModule.Get();
-
-    // 블루프린트 전체 스캔 +저장
-    if (Registry.IsLoadingAssets())
+    // Auto Sync가 켜져 있을 때만 에디터 시작 시 블루프린트 초기 스캔 및 갱신 수행
+    if (bAutoSyncEnabled)
     {
-        FilesLoadedHandle = Registry.OnFilesLoaded().AddRaw(
-            this,
-            &FCyanotyperModule::ProcessInitialBlueprints
-        );
+        FAssetRegistryModule& RegistryModule =
+            FModuleManager::LoadModuleChecked<FAssetRegistryModule>(
+                "AssetRegistry"
+            );
+
+        IAssetRegistry& Registry = RegistryModule.Get();
+
+        // 블루프린트 전체 스캔 + 저장
+        if (Registry.IsLoadingAssets())
+        {
+            FilesLoadedHandle = Registry.OnFilesLoaded().AddRaw(
+                this,
+                &FCyanotyperModule::ProcessInitialBlueprints
+            );
+        }
+        else
+        {
+            ProcessInitialBlueprints();
+        }
     }
     else
     {
-        ProcessInitialBlueprints();
+        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Auto sync is disabled. Skipping initial Blueprint scan."));
     }
 }
 
@@ -35,6 +54,11 @@ void FCyanotyperModule::ShutdownModule()
 {
 	// This function may be called during shutdown to clean up your module.  For modules that support dynamic reloading,
 	// we call this function before unloading the module.
+
+    // Project Settings UI 
+#if WITH_EDITOR
+    UnregisterCyanotyperSettingsCustomization();
+#endif
 
     // 로딩 핸들러 해제
     if (FModuleManager::Get().IsModuleLoaded("AssetRegistry"))
@@ -51,12 +75,14 @@ void FCyanotyperModule::ShutdownModule()
 
     FilesLoadedHandle.Reset();
 
-    // 에셋 저장시 호출되는 핸들러 해제
-    UPackage::PackageSavedWithContextEvent.Remove(
-        PackageSavedHandle
-    );
-
-    PackageSavedHandle.Reset();
+    // 에셋 저장시 호출되는 핸들러 해제(유효성 검사 추가)
+    if (PackageSavedHandle.IsValid())
+    {
+        UPackage::PackageSavedWithContextEvent.Remove(
+            PackageSavedHandle
+        );
+        PackageSavedHandle.Reset();
+    }
 }
 
 void FCyanotyperModule::ProcessInitialBlueprints()
@@ -122,11 +148,8 @@ void FCyanotyperModule::ProcessInitialBlueprints()
         TEXT("[Cyanotyper Init] Initial scan completed. %d Blueprints processed."),
         BlueprintCache.Num());
 
-    // 에셋 저장시 호출되는 핸들러 등록
-    PackageSavedHandle = UPackage::PackageSavedWithContextEvent.AddRaw(
-        this,
-        &FCyanotyperModule::OnPackageSaved
-    );
+    // 설정값에 따라 에셋 저장 핸들러 등록/해제 처리 (중복 등록 방지)
+    SetAutoSyncEnabled(bAutoSyncEnabled);
 
     Registry.OnFilesLoaded().Remove(FilesLoadedHandle);
     FilesLoadedHandle.Reset();
@@ -197,6 +220,57 @@ void FCyanotyperModule::OnPackageSaved(
     default:
         break;
     }
+}
+
+// 출력 폴더 변경
+void FCyanotyperModule::SetSavePath(const FString& NewPath)
+{
+    if (NewPath.IsEmpty())
+    {
+        return;
+    }
+
+    SavePath = NewPath;
+    UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Settings] SavePath updated to: %s"), *SavePath);
+}
+
+// 자동 동기화 체크박스 상태에 따른 핸들러 등록/해제
+void FCyanotyperModule::SetAutoSyncEnabled(bool bEnable)
+{
+    bAutoSyncEnabled = bEnable;
+
+    if (bAutoSyncEnabled)
+    {
+        if (!PackageSavedHandle.IsValid())
+        {
+            PackageSavedHandle = UPackage::PackageSavedWithContextEvent.AddRaw(
+                this,
+                &FCyanotyperModule::OnPackageSaved
+            );
+            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Auto sync resumed."));
+        }
+    }
+    else
+    {
+        if (PackageSavedHandle.IsValid())
+        {
+            UPackage::PackageSavedWithContextEvent.Remove(PackageSavedHandle);
+            PackageSavedHandle.Reset();
+            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Auto sync paused."));
+        }
+    }
+}
+
+// 'Refresh All Blueprints' 버튼 클릭 시 전체 블루프린트 재스캔 및 출력
+void FCyanotyperModule::RefreshAllBlueprints()
+{
+    UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Refresh] Refreshing all Blueprints..."));
+
+    const UCyanotyperSettings* Settings = GetDefault<UCyanotyperSettings>();
+    SavePath = Settings->GetResolvedOutputDirectory();
+
+    BlueprintCache.Empty();
+    ProcessInitialBlueprints();
 }
 
 #undef LOCTEXT_NAMESPACE

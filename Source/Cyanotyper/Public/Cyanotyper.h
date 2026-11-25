@@ -26,10 +26,15 @@ public:
 		UPackage* Package,
 		FObjectPostSaveContext SaveContext
 	);
+	void SetSavePath(const FString& NewPath); // 저장 폴더 변경
+	void SetAutoSyncEnabled(bool bEnable); // 동기화 중단 or 재개
+	void RefreshAllBlueprints(); // 블루프린트 전체 새로고침
+
 private:
 	FString SavePath;
 	FDelegateHandle FilesLoadedHandle;
 	FDelegateHandle PackageSavedHandle;
 	TMap<FName, TArray<CyNode>> BlueprintCache;
+	bool bAutoSyncEnabled = true;
 };
 

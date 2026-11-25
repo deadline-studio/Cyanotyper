@@ -41,6 +41,10 @@ public class Cyanotyper : ModuleRules
                 "AssetRegistry",
 				"UnrealEd",
                 "BlueprintGraph",
+                "DeveloperSettings",
+				"PropertyEditor",
+				"Slate",
+				"SlateCore"
 				// ... add private dependencies that you statically link with here ...	
 			}
 			);

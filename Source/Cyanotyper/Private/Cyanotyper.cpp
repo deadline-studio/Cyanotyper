@@ -22,31 +22,30 @@ void FCyanotyperModule::StartupModule()
 #endif
 
     // Auto Sync가 켜져 있을 때만 에디터 시작 시 블루프린트 초기 스캔 및 갱신 수행
-    if (bAutoSyncEnabled)
+    if (!bAutoSyncEnabled)
     {
-        FAssetRegistryModule& RegistryModule =
-            FModuleManager::LoadModuleChecked<FAssetRegistryModule>(
-                "AssetRegistry"
-            );
+        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Auto sync is disabled. Skipping initial Blueprint scan."));
+        return;
+    }
 
-        IAssetRegistry& Registry = RegistryModule.Get();
+    FAssetRegistryModule& RegistryModule =
+        FModuleManager::LoadModuleChecked<FAssetRegistryModule>(
+            "AssetRegistry"
+        );
 
-        // 블루프린트 전체 스캔 + 저장
-        if (Registry.IsLoadingAssets())
-        {
-            FilesLoadedHandle = Registry.OnFilesLoaded().AddRaw(
-                this,
-                &FCyanotyperModule::ProcessInitialBlueprints
-            );
-        }
-        else
-        {
-            ProcessInitialBlueprints();
-        }
+    IAssetRegistry& Registry = RegistryModule.Get();
+
+    // 블루프린트 전체 스캔 + 저장
+    if (Registry.IsLoadingAssets())
+    {
+        FilesLoadedHandle = Registry.OnFilesLoaded().AddRaw(
+            this,
+            &FCyanotyperModule::ProcessInitialBlueprints
+        );
     }
     else
     {
-        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Init] Auto sync is disabled. Skipping initial Blueprint scan."));
+        ProcessInitialBlueprints();
     }
 }
 
@@ -75,7 +74,7 @@ void FCyanotyperModule::ShutdownModule()
 
     FilesLoadedHandle.Reset();
 
-    // 에셋 저장시 호출되는 핸들러 해제(유효성 검사 추가)
+    // 에셋 저장시 호출되는 핸들러 해제
     if (PackageSavedHandle.IsValid())
     {
         UPackage::PackageSavedWithContextEvent.Remove(
@@ -239,25 +238,22 @@ void FCyanotyperModule::SetAutoSyncEnabled(bool bEnable)
 {
     bAutoSyncEnabled = bEnable;
 
+    if (bAutoSyncEnabled == PackageSavedHandle.IsValid())
+        return;
+
     if (bAutoSyncEnabled)
     {
-        if (!PackageSavedHandle.IsValid())
-        {
-            PackageSavedHandle = UPackage::PackageSavedWithContextEvent.AddRaw(
-                this,
-                &FCyanotyperModule::OnPackageSaved
-            );
-            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Auto sync resumed."));
-        }
+        PackageSavedHandle = UPackage::PackageSavedWithContextEvent.AddRaw(
+            this,
+            &FCyanotyperModule::OnPackageSaved
+        );
+        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Auto sync resumed."));
     }
     else
     {
-        if (PackageSavedHandle.IsValid())
-        {
-            UPackage::PackageSavedWithContextEvent.Remove(PackageSavedHandle);
-            PackageSavedHandle.Reset();
-            UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Auto sync paused."));
-        }
+        UPackage::PackageSavedWithContextEvent.Remove(PackageSavedHandle);
+        PackageSavedHandle.Reset();
+        UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] Auto sync paused."));
     }
 }
 

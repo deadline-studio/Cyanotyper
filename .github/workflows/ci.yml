@@ -20,7 +20,7 @@ jobs:
         uses: actions/checkout@v7
 
       - name: Build Plugin
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           $EnginePath = "D:\Works\Program Files\UnrealEngine\UE_5.8"
           $PluginPath = "${{ github.workspace }}\Cyanotyper.uplugin"
@@ -42,7 +42,7 @@ jobs:
           }
 
       - name: Zip Plugin
-        shell: powershell
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
         run: |
           Compress-Archive `
             -Path "${{ runner.temp }}/Cyanotyper" `

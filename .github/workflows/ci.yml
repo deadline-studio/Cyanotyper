@@ -53,5 +53,5 @@ jobs:
         uses: softprops/action-gh-release@v3
         with:
           tag_name: build-${{ github.run_number }}
-          name: Build ${{ github.run_number }}
+          name: Latest
           files: ${{ runner.temp }}/Cyanotyper-Windows-x64.zip

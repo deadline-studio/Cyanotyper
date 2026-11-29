@@ -52,6 +52,13 @@ namespace
 // linkedTo의 각 포인터는 반환 배열 내 핀을 가리킴
 TArray<CyNode> getNodeArray(UBlueprint* Blueprint)
 {
+    bool bSuccess;
+    return getNodeArray(Blueprint, bSuccess); // 기존 호출 방식 유지
+}
+
+TArray<CyNode> getNodeArray(UBlueprint* Blueprint, bool& bSuccess)
+{
+    bSuccess = false; // 중간에 반환하면 추출 실패
     TArray<CyNode> Nodes;
     if (!IsValid(Blueprint))
     {
@@ -153,5 +160,6 @@ TArray<CyNode> getNodeArray(UBlueprint* Blueprint)
             Pin.linkedTo.Add(&GetPin(*Target));
         }
     }
+    bSuccess = true; // 노드가 0개여도 끝까지 추출했으면 성공
     return Nodes;
 }

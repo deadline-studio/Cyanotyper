@@ -2,13 +2,9 @@
 #include "Interface.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "HAL/FileManager.h" // 출력 하위 폴더 생성
 
 CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath){
-	
-	//노드 배열 비어있다면 에러 상태 반환
-	if (NodeArray.IsEmpty()){
-		return CyIOStatus::InvalidBlueprint;
-	}
 
 	//FilePath에 확장자가 없을때에는, 기본 확장자를 .cy로 설정
 	if (FPaths::GetExtension(FilePath).IsEmpty()){
@@ -28,12 +24,15 @@ CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath){
 		return InName.Replace(TEXT(" "), TEXT("_"));
 	};
 
-	//노드 이름인 FString을 키, 노드 순번을 int32로 저장하는 맵
-
-	TMap<FString, int32> NodeNameToIndex;
+	// 노드 이름인 FString을 키, 노드 순번을 int32로 저장하는 맵
+	// 연결된 핀의 주소로 실제 소유 노드 번호를 찾는다.
+	TMap<const CyPin*, int32> PinToNodeNumber;
 	for (int32 i = 0; i < NodeArray.Num(); ++i) {
-		if (!NodeNameToIndex.Contains(NodeArray[i].Name)) {
-			NodeNameToIndex.Add(NodeArray[i].Name, i + 1);
+		for (const CyPin& Pin : NodeArray[i].PinIn) {
+			PinToNodeNumber.Add(&Pin, i + 1);
+		}
+		for (const CyPin& Pin : NodeArray[i].PinOut) {
+			PinToNodeNumber.Add(&Pin, i + 1);
 		}
 	}
 
@@ -74,12 +73,12 @@ CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath){
 				// TArray<CyPin*>로 변경되어, 연결된 모든 핀을 순회하며 출력
 				for (const CyPin* LinkedPin : Pin.linkedTo) {
 					if (LinkedPin != nullptr) {
-						int32 LinkedIdx = 1;
-						if (int32* FoundIdx = NodeNameToIndex.Find(LinkedPin->OwningNodeName)) {
-							LinkedIdx = *FoundIdx;
+						const int32* LinkedIdx = PinToNodeNumber.Find(LinkedPin);
+						if (!LinkedIdx) {
+							return CyIOStatus::InvalidBlueprint; // 소유 노드를 찾을 수 없는 연결
 						}
 						InputLines.Add(FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), 
-							*SanitizeName(LinkedPin->OwningNodeName), LinkedIdx, *SanitizeName(LinkedPin->PinName)));
+							*SanitizeName(LinkedPin->OwningNodeName), *LinkedIdx, *SanitizeName(LinkedPin->PinName)));
 					}
 				}
 			}
@@ -101,12 +100,12 @@ CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath){
 			// TArray<CyPin*>로 변경되어, 연결된 모든 핀을 순회하며 출력
 			for (const CyPin* LinkedPin : Pin.linkedTo) {
 				if (LinkedPin != nullptr) {
-					int32 LinkedIdx = 1;
-					if (int32* FoundIdx = NodeNameToIndex.Find(LinkedPin->OwningNodeName)) {
-						LinkedIdx = *FoundIdx;
+					const int32* LinkedIdx = PinToNodeNumber.Find(LinkedPin);
+					if (!LinkedIdx) {
+						return CyIOStatus::InvalidBlueprint; // 소유 노드를 찾을 수 없는 연결
 					}
 					OutputLines.Add(FString::Printf(TEXT("\t\t%s: %s#%d.%s\n"), *SanitizeName(Pin.PinName), 
-						*SanitizeName(LinkedPin->OwningNodeName), LinkedIdx, *SanitizeName(LinkedPin->PinName)));
+						*SanitizeName(LinkedPin->OwningNodeName), *LinkedIdx, *SanitizeName(LinkedPin->PinName)));
 				}
 			}
 		}
@@ -118,11 +117,16 @@ CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath){
 
 		OutputString += TEXT("}\n\n");
 	}
+	// 패키지 경로에 필요한 하위 폴더를 먼저 만든다.
+	const FString Directory = FPaths::GetPath(FilePath);
+	if (!Directory.IsEmpty() && !IFileManager::Get().DirectoryExists(*Directory)
+		&& !IFileManager::Get().MakeDirectory(*Directory, true)) {
+		return CyIOStatus::WriteFailed;
+	}
 	// 지정한 경로에 파일 기록(성공시 Success)
 	if (FFileHelper::SaveStringToFile(OutputString, *FilePath, FFileHelper::EEncodingOptions::ForceUTF8)){
 		return CyIOStatus::Sucess;
 	}
 
 	return CyIOStatus::WriteFailed;		
-
 }

@@ -1,0 +1,57 @@
+name: Build & Release Unreal Plugin
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['release/**']
+
+jobs:
+  build:
+    name: Build Plugin (Win64)
+    runs-on: [self-hosted, Windows, X64]
+
+    timeout-minutes: 60
+
+    permissions:
+      contents: write
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Build Plugin
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        run: |
+          $EnginePath = "D:\Works\Program Files\UnrealEngine\UE_5.8"
+          $PluginPath = "${{ github.workspace }}\Cyanotyper.uplugin"
+          $OutputPath = "${{ runner.temp }}\Cyanotyper"
+
+          if (Test-Path $OutputPath) {
+            Remove-Item $OutputPath -Recurse -Force
+          }
+
+          & "$EnginePath\Engine\Build\BatchFiles\RunUAT.bat" `
+            BuildPlugin `
+            -Plugin="$PluginPath" `
+            -Package="$OutputPath" `
+            -TargetPlatforms=Win64 `
+            -Rocket
+
+          if ($LASTEXITCODE -ne 0) {
+            exit $LASTEXITCODE
+          }
+
+      - name: Zip Plugin
+        shell: powershell -NoProfile -ExecutionPolicy Bypass -Command ". '{0}'"
+        run: |
+          Compress-Archive `
+            -Path "${{ runner.temp }}/Cyanotyper" `
+            -DestinationPath "${{ runner.temp }}/Cyanotyper-Windows-x64.zip" `
+            -Force
+
+      - name: Publish Release
+        uses: softprops/action-gh-release@v3
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Latest
+          files: ${{ runner.temp }}/Cyanotyper-Windows-x64.zip

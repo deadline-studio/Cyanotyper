@@ -45,5 +45,6 @@ struct CyNode
 };
 
 TArray<CyNode> getNodeArray(UBlueprint* Blueprint);
+TArray<CyNode> getNodeArray(UBlueprint* Blueprint, bool& bSuccess); // 추출 성공 여부도 전달
 bool bHasSemanticChanges(TArray<CyNode>& Previous, TArray<CyNode>& Current);
 CyIOStatus writeCyanotypeIR(const TArray<CyNode>& NodeArray, FString FilePath);

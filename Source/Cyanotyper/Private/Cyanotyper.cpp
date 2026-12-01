@@ -9,6 +9,17 @@ void RegisterCyanotyperSettingsCustomization();
 void UnregisterCyanotyperSettingsCustomization();
 #endif
 
+namespace
+{
+    FString GetIRFilePath(const FString& Directory, const UBlueprint* Blueprint)
+    {
+        // 예: /Game/Player/BP_Status → 출력폴더/Game/Player/BP_Status.cy
+        FString RelativePath = Blueprint->GetPackage()->GetName();
+        RelativePath.RemoveFromStart(TEXT("/"));
+        return FPaths::Combine(Directory, RelativePath + TEXT(".cy"));
+    }
+}
+
 void FCyanotyperModule::StartupModule()
 {
 	// Project Settings(DefaultEditor.ini)에서 초기값 로드
@@ -113,13 +124,14 @@ void FCyanotyperModule::ProcessInitialBlueprints()
         if (!IsValid(Blueprint)) 
             continue;
 
-        TArray<CyNode> NodeArray = getNodeArray(Blueprint);
+        bool bSuccess;
+        TArray<CyNode> NodeArray = getNodeArray(Blueprint, bSuccess);
+        if (!bSuccess)
+        {
+            continue; // 이 에셋만 건너뛰고 다음 블루프린트 처리
+        }
 
-        // 파일에 초기 스캔한 블루프린트 반영
-        FString FilePath = FPaths::Combine(
-            SavePath,
-            Blueprint->GetName()
-        );
+        FString FilePath = GetIRFilePath(SavePath, Blueprint);
         CyIOStatus IOStatus = writeCyanotypeIR(NodeArray, FilePath);
 
         switch (IOStatus)
@@ -185,7 +197,12 @@ void FCyanotyperModule::OnPackageSaved(
 
     const FName PackageName = Blueprint->GetPackage()->GetFName();
 
-    TArray<CyNode> NewSnapshot = getNodeArray(Blueprint);
+    bool bSuccess;
+    TArray<CyNode> NewSnapshot = getNodeArray(Blueprint, bSuccess);
+    if (!bSuccess)
+    {
+        return; // 추출 실패 시 기존 .cy 파일 보존
+    }
     if (TArray<CyNode>* OldSnapshot = BlueprintCache.Find(PackageName))
     {
         if (!bHasSemanticChanges(*OldSnapshot, NewSnapshot)) 
@@ -194,10 +211,7 @@ void FCyanotyperModule::OnPackageSaved(
     
     UE_LOG(LogTemp, Log, TEXT("[Cyanotyper Sync] %s change detected. Synchronizing..."),
         *Blueprint->GetName());
-    FString FilePath = FPaths::Combine(
-        SavePath,
-        Blueprint->GetName()
-    );
+    FString FilePath = GetIRFilePath(SavePath, Blueprint);
     CyIOStatus IOStatus = writeCyanotypeIR(NewSnapshot, FilePath);
 
     switch (IOStatus)
